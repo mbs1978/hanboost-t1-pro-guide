@@ -1,0 +1,9 @@
+# Never commit personal backups, raw logs, or credentials
+*.bin
+*.log
+logs/
+mcp-token
+.env
+*.pem
+__pycache__/
+.DS_Store

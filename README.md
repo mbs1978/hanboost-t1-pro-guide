@@ -145,8 +145,8 @@ You should see `Current WiFi Mode: STA`, `Connected to: <YOUR_2.4GHZ_SSID>`, mDN
 [ESP115]ON
 ```
 
-> **Reboot persistence quirk observed on `V1.0.6(8M.H35.20261006)`:**
-> Setting `[ESP401]P=Radio/Mode T=B V=1` followed by `[ESP444]RESTART` came back up with `Radio/Mode` reset to `2` (`AP`). Switching with `[ESP110]STA` followed by `[ESP115]OFF` and `[ESP115]ON` connects cleanly without restarting. Persistence of `[ESP110]STA` across a power cycle may depend on firmware behavior (e.g., `$wifi=0`); test a reboot once your app connection works.
+> **Confirmed reboot behavior on `V1.0.6(8M.H35.20261006)`:**
+> **Both** `[ESP401]P=Radio/Mode T=B V=1` **and** `[ESP110]STA` revert back to **`$Radio/Mode=AP`** (`hanboost_<CHIP_ID>` / `192.168.4.1`) after `[ESP444]RESTART` (with `$wifi=0`). To enter STA mode, run `[ESP110]STA` followed by `[ESP115]OFF` and `[ESP115]ON` without restarting (for example, via `scripts/esp3d_wifi_tool.py sta`). *(Whether changing `$wifi` makes STA persist across reboots has not yet been tested.)*
 
 #### Using the Helper Script (Linux / macOS, Zero Dependencies)
 ```bash
@@ -165,7 +165,7 @@ python3 scripts/esp3d_wifi_tool.py --port /dev/ttyUSB0 ap
 
 ### Connecting From Phone, Desktop & Tailscale
 - **Router tip:** Add a **DHCP reservation** in your router for the T1 Pro's **STA MAC address** (printed by `[ESP420]`) so its IP stays constant.
-- **Phone app:** Stay on your home Wi-Fi (5 GHz on the phone is fine if bridged to the same LAN/subnet; avoid guest isolation) and point the app to the new DHCP IP (or `mks_grbl.local`). If `THXYLaser` does not offer a manual IP field, try `MKSLaser` (since the firmware reports `hostname: mks_grbl` with HTTP `80`, WebSocket `81`, Telnet `8080`) or revert to AP mode.
+- **Phone app (confirmed working via IP):** Stay on your home Wi-Fi (5 GHz on the phone is fine if bridged to the same LAN/subnet; avoid guest isolation) and connect using the **direct DHCP IP address** (e.g., `192.168.x.x`). In testing with `THXYLaser`, **direct IP works great**, while the mDNS hostname (`mks_grbl.local`) did **not** respond. If your app version ever lacks a manual IP field, try `MKSLaser` (since the firmware reports `hostname: mks_grbl` with HTTP `80`, WebSocket `81`, Telnet `8080`) or revert to AP mode.
 - **Desktop (TCP/Telnet):** LightBurn and similar senders can connect via GRBL **Ethernet/TCP** to `<DEVICE_IP>:8080`.
 - **Tailscale:** Cannot run directly on the ESP32 (`~520 KB` SRAM, FreeRTOS firmware). To reach the engraver over a tailnet, advertise your home LAN subnet from a **Tailscale subnet router** (or connect remotely to a host wired over USB). Never run engraving jobs unattended.
 

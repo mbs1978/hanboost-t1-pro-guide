@@ -146,7 +146,22 @@ You should see `Current WiFi Mode: STA`, `Connected to: <YOUR_2.4GHZ_SSID>`, mDN
 ```
 
 > **Confirmed reboot behavior on `V1.0.6(8M.H35.20261006)`:**
-> **Both** `[ESP401]P=Radio/Mode T=B V=1` **and** `[ESP110]STA` revert back to **`$Radio/Mode=AP`** (`hanboost_<CHIP_ID>` / `192.168.4.1`) after `[ESP444]RESTART` (with `$wifi=0`). To enter STA mode, run `[ESP110]STA` followed by `[ESP115]OFF` and `[ESP115]ON` without restarting (for example, via `scripts/esp3d_wifi_tool.py sta`). *(Whether changing `$wifi` makes STA persist across reboots has not yet been tested.)*
+> **Both** `[ESP401]P=Radio/Mode T=B V=1` **and** `[ESP110]STA` revert back to **`$Radio/Mode=AP`** (`hanboost_<CHIP_ID>` / `192.168.4.1`) after `[ESP444]RESTART` (with `$wifi=0`). To enter STA mode, run `[ESP110]STA` followed by `[ESP115]OFF` and `[ESP115]ON` without restarting (for example, via `scripts/esp3d_wifi_tool.py sta`).
+>
+> **WARNING — DO NOT set `$wifi=1` on `V1.0.6(8M.H35.20261006)`:**
+> Setting `$wifi=1` (stored in NVS namespace `Grbl_ESP32` as `I32` key `"Wifi mode" = 1`) causes a **deterministic FreeRTOS boot-loop crash** right after `Grbl 1.1h ['$' for help]`:
+> ```text
+> freertos/queue.c:1442 (xQueueGenericReceive)- assert failed!
+> abort() was called at PC 0x4008b2e9 on core 1
+> Rebooting...
+> ```
+> Because it aborts before the serial task starts reading UART input, serial commands cannot recover it. **Recovery (no data loss):** use `esptool` to read the `nvs` partition (`0x009000`, `20 KB`), find the `"Wifi mode"` entry in the `Grbl_ESP32` namespace, clear its 2-bit bitmap state (`10 -> 00`, `ERASED`) in that 4 KB page's bitmap (`page[32:64]`), and flash that single 4 KB page back (`esptool write-flash`). This preserves all Wi-Fi credentials, GRBL settings, and calibration data.
+>
+> **Confirmed 8 MB flash partition layout** (`0x8000`, `0x1000`):
+> - `nvs`: `0x009000` (`0x005000`, 20 KB)
+> - `otadata`: `0x00e000` (`0x002000`, 8 KB)
+> - `app0`: `0x010000` (`0x700000`, 7168 KB)
+> - `spiffs`: `0x710000` (`0x0e1000`, 900 KB)
 
 #### Using the Helper Script (Linux / macOS, Zero Dependencies)
 ```bash

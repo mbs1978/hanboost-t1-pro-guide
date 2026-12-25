@@ -178,8 +178,14 @@ python3 scripts/esp3d_wifi_tool.py --port /dev/ttyUSB0 sta --ssid "<YOUR_2.4GHZ_
 python3 scripts/esp3d_wifi_tool.py --port /dev/ttyUSB0 ap
 ```
 
+### AP Mode Troubleshooting (Android / Phone App)
+- **Connected to `hanboost_<CHIP_ID>` Wi-Fi, but the app can't find `192.168.4.1` (confirmed fix):** Because the engraver's AP has no internet, Android often keeps routing app traffic over **mobile data** even while Wi-Fi shows connected. Toggle **Airplane Mode ON → Wi-Fi ON** (or disable *"Switch to mobile data"* / tap *"Stay connected without internet"*), force-close the app, and connect to **`192.168.4.1`**. *(Quick sanity check: open `http://192.168.4.1` in a browser — seeing `"File index.html.gz is missing"` confirms the Wi-Fi link works.)*
+- **AP security mismatch (`None` vs. `WPA2`):** On stock firmware, `[ESP420]` has been observed reporting `Authentication: None` on one AP boot and `Authentication: WPA2` on another after power-cycling. If your phone refuses to join, **Forget** the network and re-join.
+- **Home router `192.168.4.1` overlap:** Some home mesh routers (e.g., eero) also default to gateway `192.168.4.1`, colliding with the engraver's default AP IP. Avoid switching rapidly between the two without refreshing the app, or test changing `AP/IP` over USB (`[ESP401]P=AP/IP T=A V=192.168.10.1`).
+- **`ALARM:1` soft-reset loop (`Pn:Y`) during STA setup:** If the laser head is resting on a limit switch (check with `?` — e.g., `Pn:Y`), GRBL may trigger `ALARM:1` and repeatedly soft-reset right after Wi-Fi/mDNS starts. Slide the head slightly off the switch before running STA setup.
+
 ### Connecting From Phone, Desktop & Tailscale
-- **Router tip:** Add a **DHCP reservation** in your router for the T1 Pro's **STA MAC address** (printed by `[ESP420]`) so its IP stays constant.
+- **Router tip:** Add a **DHCP reservation** in your router for the T1 Pro's **STA MAC address** (printed by `[ESP420]`) — DHCP leases can change across sessions.
 - **Phone app (confirmed working via IP):** Stay on your home Wi-Fi (5 GHz on the phone is fine if bridged to the same LAN/subnet; avoid guest isolation) and connect using the **direct DHCP IP address** (e.g., `192.168.x.x`). In testing with `THXYLaser`, **direct IP works great**, while the mDNS hostname (`mks_grbl.local`) did **not** respond. If your app version ever lacks a manual IP field, try `MKSLaser` (since the firmware reports `hostname: mks_grbl` with HTTP `80`, WebSocket `81`, Telnet `8080`) or revert to AP mode.
 - **Desktop (TCP/Telnet):** LightBurn and similar senders can connect via GRBL **Ethernet/TCP** to `<DEVICE_IP>:8080`.
 - **Tailscale:** Cannot run directly on the ESP32 (`~520 KB` SRAM, FreeRTOS firmware). To reach the engraver over a tailnet, advertise your home LAN subnet from a **Tailscale subnet router** (or connect remotely to a host wired over USB). Never run engraving jobs unattended.
